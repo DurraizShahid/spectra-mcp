@@ -1,50 +1,39 @@
 # Spectra MCP
 
-A local-first MCP server for authorized browser runtime inspection and protocol diagnostics. Spectra is a curated open-source edition of privately developed application-instrumentation code.
+A focused browser reverse-engineering toolkit for authorized JavaScript and web application analysis. Spectra combines runtime artifact discovery with static syntax analysis over a local Chrome DevTools Protocol (CDP) session. Originally extracted from a privately developed instrumentation project.
 
-## What it does
+## Reverse-engineering workflow
 
-- Discovers local Chrome DevTools Protocol targets and filters them to one explicitly configured origin.
-- Validates exact page IDs, origin and loopback WebSocket endpoints before opening a debugging session.
-- Correlates command receipts, applies timeouts, and invalidates disconnected sessions without replay.
-- Reads document structure counts and measured viewport geometry using fixed inspection expressions.
-- Includes reusable semantic element-change detection, screen coordinate calibration and isolated-session pooling code.
+| Tool | Purpose |
+| --- | --- |
+| `spectra_list_targets` | Discover exact pages at the configured origin. |
+| `spectra_inventory_scripts` | Inventory loaded JavaScript paths, sizes, CDP hashes, module flags and source-map presence. |
+| `spectra_analyze_script` | Inspect a selected same-origin script: SHA-256, imports, exports, functions, classes and syntactic call edges. |
+| `spectra_analyze_source` | Analyze supplied JavaScript offline without evaluating it. |
+| `spectra_map_resources` | Map observed same-origin resources and timing from the browser's Resource Timing buffer. |
 
-The public edition does not include remote computer control, fleet management, account automation, arbitrary MCP script execution, credential access, anti-bot bypasses, or a production scraping service.
+The toolkit neither executes supplied source nor issues application requests. It does not expose computer automation, credential access, request replay or arbitrary CDP commands. Query strings and cross-origin resource paths are excluded from the returned inventory. CDP is privileged: use a dedicated throwaway browser profile and only inspect apps you own or are authorized to analyze.
 
-## Quick start
+## Setup
 
-Node.js 22+ and a dedicated local Chromium debugging session are required.
+Node.js 22+ and a local Chromium debugging session.
 
 ```sh
-npm install
+npm ci
 npm test
 npm run build
 ```
 
-Start a browser with an isolated, disposable profile and a loopback-only debugging endpoint. Open a test application you own or have permission to inspect. Do not attach to a personal browser profile. Set `SPECTRA_ORIGIN` to the exact origin (for example `http://localhost:3000`) and optionally `SPECTRA_CDP_PORT` (default 9222), then run `npm start` as a stdio MCP server.
+Configure the MCP client to invoke `node /absolute/path/to/spectra-mcp/dist/index.js` with `SPECTRA_ORIGIN` set to one exact origin (e.g. `http://localhost:3000`) and `SPECTRA_CDP_PORT` set to the loopback debugging port (default 9222).
 
-Example client configuration (adapt the absolute path and environment to your machine):
+Call list targets → inventory scripts → analyze a selected script path → correlate with the passive resource map. The offline analyzer accepts caller-supplied JavaScript text and returns bounded structural metadata, not raw source.
 
-```json
-{
-  "mcpServers": {
-    "spectra": {
-      "command": "node",
-      "args": ["/absolute/path/to/spectra-mcp/dist/index.js"],
-      "env": {
-        "SPECTRA_ORIGIN": "http://localhost:3000",
-        "SPECTRA_CDP_PORT": "9222"
-      }
-    }
-  }
-}
-```
+## Analysis limits
 
-Tools: `spectra_list_targets` and `spectra_inspect_runtime`. The latter takes an exact `targetId` returned by the former.
+- Source maps are detected, not downloaded or reconstructed.
+- AST call edges are syntactic; they do not resolve dynamic dispatch, aliases, imports, or minified names.
+- Runtime inventory is bounded and script paths with ambiguous matches are rejected. CDP script metadata is not proof of source provenance.
+- Resource timing is not a packet capture: no HTTP methods, bodies, headers, or replay.
+- No binary disassembly or anti-bot bypass capability.
 
-## Technical notes
-
-See [architecture](docs/ARCHITECTURE.md), [security](SECURITY.md), and the fixture tests. This is dynamic inspection and instrumentation, not a claim of binary decompilation, obfuscation removal or bot-protection evasion.
-
-License: MIT for this project's original code. Dependencies retain their own licenses.
+See [architecture](docs/ARCHITECTURE.md) and [security](SECURITY.md). MIT license for original project code; dependencies retain their own licenses.

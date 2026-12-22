@@ -1,23 +1,20 @@
-# Technical architecture
+# Reverse-engineering architecture
 
 ```text
-MCP client (stdio)
-  -> fixed inspection tool
-  -> authorized origin and explicit page ID
-  -> local CDP target discovery
-  -> exact WebSocket endpoint validation
-  -> dedicated JSON-RPC channel with command correlation
-  -> fixed runtime metadata and viewport queries
-  -> document identity recheck
-  -> bounded structured result
+MCP stdio -> exact local page / origin
+         -> CDP Debugger.scriptParsed inventory
+         -> selected Debugger.getScriptSource
+         -> SHA-256 + TypeScript JavaScript AST
+         -> symbols, module references, syntactic call edges
+
+MCP stdio -> fixed Resource Timing query
+         -> same-origin path aggregation (query-free)
 ```
 
-## Runtime analysis
+The original exact-page transport correlates request IDs, bounds pending calls, rejects concurrent pooled leases and invalidates revoked sessions. The public analysis path uses dedicated connections and a restricted method allowlist.
 
-The original project's exact-page transport is retained: command IDs correlate responses, pending calls are bounded, timeouts close affected channels, and generation changes revoke leases. Reusable sessions have an explicit command-family constraint; the MCP-facing inspection path uses a dedicated connection and does not expose arbitrary CDP commands.
+The source analyzer visits a bounded syntax tree without executing JavaScript. Function or method declarations establish caller context, and call expressions yield syntactic edges. It does not infer aliasing, dynamic dispatch, control flow or call reachability. Artifact hashing is separate from AST interpretation.
 
-Viewport analysis reads device pixel ratio, viewport size, scroll and visual viewport geometry. The original mapping function validates image proportions and rejects unsupported transforms. Native geometry calibration and semantic tracking are retained as library utilities, not live desktop control.
+Script inventory uses Debugger events, does not set breakpoints, and disables its session afterward. The exact selected origin and document time origin are checked before and after an analysis. Resource discovery is restricted to the existing Resource Timing buffer rather than replaying or intercepting requests.
 
-## Testing and provenance
-
-The original exact-page pooling/revocation and native geometry test fixtures are included. Additional fixtures test bounded discovery and origin filtering. The public release is a curated source snapshot, with private infrastructure and historical branches deliberately excluded. Tests are local protocol fixtures, not a claim of live browser or all-platform certification.
+All analysis is intended for authorized browser test environments.
