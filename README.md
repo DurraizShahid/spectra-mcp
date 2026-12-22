@@ -36,4 +36,4 @@ Call list targets → inventory scripts → analyze a selected script path → c
 - Resource timing is not a packet capture: no HTTP methods, bodies, headers, or replay.
 - No binary disassembly or anti-bot bypass capability.
 
-See [architecture](docs/ARCHITECTURE.md) and [security](SECURITY.md). MIT license for original project code; dependencies retain their own licenses.
+See [architecture](docs/ARCHITECTURE.md), [test results and live Chromium lab](docs/RELEASE-VERIFICATION.md), and [security](SECURITY.md). MIT license for original project code; dependencies retain their own licenses.
