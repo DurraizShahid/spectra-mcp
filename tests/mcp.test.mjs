@@ -35,12 +35,14 @@ test("stdio MCP reverse engineering: script discovery, AST, passive resources an
  async function call(name,args={}){const r=await client.callTool({name,arguments:args});assert.ok(!r.isError,r.content[0].text);return JSON.parse(r.content[0].text);}
  try{
   await client.connect(transport);
-  const tools=await client.listTools();assert.equal(tools.tools.length,5);assert.ok(tools.tools.every(t=>t.annotations?.readOnlyHint));
+  const tools=await client.listTools();assert.equal(tools.tools.length,14);assert.ok(tools.tools.filter(t=>t.name!=="spectra_capture_breakpoint").every(t=>t.annotations?.readOnlyHint));assert.equal(tools.tools.find(t=>t.name==="spectra_capture_breakpoint").annotations.readOnlyHint,false);
   assert.deepEqual(await call("spectra_list_targets"),[{id:"fixture",origin}]);
   const inv=await call("spectra_inventory_scripts",{targetId:"fixture"});assert.equal(inv.artifacts.length,1);assert.equal(inv.artifacts[0].path,"/app.js");assert.ok(!JSON.stringify(inv).includes("SECRET"));
   const analysis=await call("spectra_analyze_script",{targetId:"fixture",path:"/app.js"});assert.ok(analysis.artifact.syntacticCallEdges.some(e=>e.callee==="helper"));assert.equal(sourceRequests,1);
   const map=await call("spectra_map_resources",{targetId:"fixture"});assert.equal(map.resources[0].path,"/api");assert.equal(map.externalCount,1);assert.ok(!JSON.stringify(map).includes("SECRET"));
   assert.ok((await call("spectra_analyze_source",{source})).functions.includes("run"));
+  const cfg=await call("spectra_control_flow",{source:"function run(x){if(x)return 1;return 0;}"});assert.ok(cfg.edges.some(e=>e.type==="true"));
+  const normalized=await call("spectra_normalize_js",{source:"const x=1+2;"});assert.equal(normalized.foldedExpressions,1);
   const denied=await client.callTool({name:"spectra_analyze_script",arguments:{targetId:"fixture",path:"/private.js"}});assert.equal(denied.isError,true);assert.equal(sourceRequests,1);
   const unknown=await client.callTool({name:"spectra_inventory_scripts",arguments:{targetId:"unknown"}});assert.equal(unknown.isError,true);
  }finally{await client.close();for(const ws of wss.clients)ws.terminate();wss.close();fixture.close();}

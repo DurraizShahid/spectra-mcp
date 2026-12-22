@@ -1,22 +1,33 @@
 # Spectra MCP
 
-A focused browser reverse-engineering toolkit for authorized JavaScript and web application analysis. Spectra combines runtime artifact discovery with static syntax analysis over a local Chrome DevTools Protocol (CDP) session. Originally extracted from a privately developed instrumentation project.
+A local-first, extensible, AI-assisted reverse-engineering workbench for authorized web applications and supplied artifacts.
 
-## Reverse-engineering workflow
+Spectra combines CDP runtime instrumentation, JavaScript static analysis, protocol-trace inspection and non-executing binary metadata analysis. It originated from a privately developed instrumentation engine; the open-source edition deliberately excludes its private infrastructure and account automation.
 
-| Tool | Purpose |
-| --- | --- |
-| `spectra_list_targets` | Discover exact pages at the configured origin. |
-| `spectra_inventory_scripts` | Inventory loaded JavaScript paths, sizes, CDP hashes, module flags and source-map presence. |
-| `spectra_analyze_script` | Inspect a selected same-origin script: SHA-256, imports, exports, functions, classes and syntactic call edges. |
-| `spectra_analyze_source` | Analyze supplied JavaScript offline without evaluating it. |
-| `spectra_map_resources` | Map observed same-origin resources and timing from the browser's Resource Timing buffer. |
+## Analysis engines (14 MCP tools)
 
-The toolkit neither executes supplied source nor issues application requests. It does not expose computer automation, credential access, request replay or arbitrary CDP commands. Query strings and cross-origin resource paths are excluded from the returned inventory. CDP is privileged: use a dedicated throwaway browser profile and only inspect apps you own or are authorized to analyze.
+| Engine | Tool | Output |
+| --- | --- | --- |
+| Discovery | `spectra_list_targets` | Exact-origin page IDs |
+| Runtime | `spectra_inventory_scripts` | Loaded script metadata and source-map presence |
+| Runtime | `spectra_analyze_script` | Selected loaded JS artifact SHA-256 and AST metadata |
+| JavaScript | `spectra_analyze_source` | Symbols, imports, exports, syntactic call edges |
+| JavaScript | `spectra_normalize_js` | Pretty-printed code and literal-only constant folding |
+| JavaScript | `spectra_control_flow` | Approximate structured CFG and function regions |
+| Source maps | `spectra_decode_source_map` | Version-3 VLQ mapping and original location lookup |
+| WebAssembly | `spectra_inspect_wasm` | Validated sections, imports, exports, SHA-256 |
+| Native artifacts | `spectra_inspect_binary` | ELF, PE and thin Mach-O headers and entropy |
+| Resources | `spectra_map_resources` | Passive same-origin resource timing |
+| HTTP | `spectra_analyze_har` | Supplied HAR operation/response metadata |
+| Protocol | `spectra_analyze_protocol` | Supplied JSON-RPC request/response correlation |
+| Runtime debugger | `spectra_capture_breakpoint` | Bounded same-origin breakpoint stack and optional step-over |
+| Semantic analysis | `spectra_semantic_diff` | Original engine's semantic element change tracker |
 
-## Setup
+The offline [Analysis Workbench](dashboard/index.html) renders JSON analysis reports, call/control-flow relationships, and filterable artifact tables. It runs locally without network access.
 
-Node.js 22+ and a local Chromium debugging session.
+## Getting started
+
+Node.js 22+.
 
 ```sh
 npm ci
@@ -24,16 +35,19 @@ npm test
 npm run build
 ```
 
-Configure the MCP client to invoke `node /absolute/path/to/spectra-mcp/dist/index.js` with `SPECTRA_ORIGIN` set to one exact origin (e.g. `http://localhost:3000`) and `SPECTRA_CDP_PORT` set to the loopback debugging port (default 9222).
+For browser analysis, start an isolated Chromium debugging session on loopback and open an application you own or have permission to inspect. Configure the MCP client with `node /absolute/path/to/spectra-mcp/dist/index.js`, `SPECTRA_ORIGIN` set to one exact origin, and `SPECTRA_CDP_PORT` set to the local debugging port (default 9222).
 
-Call list targets → inventory scripts → analyze a selected script path → correlate with the passive resource map. The offline analyzer accepts caller-supplied JavaScript text and returns bounded structural metadata, not raw source.
+Offline analyzers accept caller-provided source, source map, trace or base64 artifact text; they do not execute the artifact. Open `dashboard/index.html` locally and import a tool's JSON result to visualize it.
 
-## Analysis limits
+## Workflows and technical documentation
 
-- Source maps are detected, not downloaded or reconstructed.
-- AST call edges are syntactic; they do not resolve dynamic dispatch, aliases, imports, or minified names.
-- Runtime inventory is bounded and script paths with ambiguous matches are rejected. CDP script metadata is not proof of source provenance.
-- Resource timing is not a packet capture: no HTTP methods, bodies, headers, or replay.
-- No binary disassembly or anti-bot bypass capability.
+- [Architecture](docs/ARCHITECTURE.md)
+- [Tool reference and example inputs](docs/TOOL-REFERENCE.md)
+- [Reverse-engineering lab and validation](docs/RELEASE-VERIFICATION.md)
+- [Security](SECURITY.md)
 
-See [architecture](docs/ARCHITECTURE.md), [test results and live Chromium lab](docs/RELEASE-VERIFICATION.md), and [security](SECURITY.md). MIT license for original project code; dependencies retain their own licenses.
+## Limits
+
+This release implements bounded practical analysis, not full decompilation, generalized JavaScript deobfuscation, dynamic instrumentation of native binaries, arbitrary CDP execution, network interception, or anti-bot bypass. Source maps are supplied explicitly; mappings can be decoded but original source is not fetched. CFG and AST call edges are approximate. Binary inspection is header/metadata analysis, not disassembly. Breakpoint capture temporarily changes debugger state and always attempts to resume and remove its breakpoint.
+
+MIT license for original project code; dependencies retain their own licenses.

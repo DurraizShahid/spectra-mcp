@@ -1,20 +1,25 @@
-# Reverse-engineering architecture
+# Architecture
 
 ```text
-MCP stdio -> exact local page / origin
-         -> CDP Debugger.scriptParsed inventory
-         -> selected Debugger.getScriptSource
-         -> SHA-256 + TypeScript JavaScript AST
-         -> symbols, module references, syntactic call edges
-
-MCP stdio -> fixed Resource Timing query
-         -> same-origin path aggregation (query-free)
+MCP stdio server
+  ├─ exact-origin CDP transport
+  │    ├─ script metadata and artifact reads
+  │    ├─ passive resource timing
+  │    └─ bounded breakpoint and stack capture
+  └─ explicit offline analyzer registry
+       ├─ TypeScript JS AST / normalization / structured CFG
+       ├─ source-map VLQ decoder
+       ├─ Wasm validation / binary header parser
+       ├─ HAR & JSON-RPC metadata correlation
+       └─ semantic snapshot differ
+                 ↓
+           structured JSON
+                 ↓
+          offline viewer
 ```
 
-The original exact-page transport correlates request IDs, bounds pending calls, rejects concurrent pooled leases and invalidates revoked sessions. The public analysis path uses dedicated connections and a restricted method allowlist.
+The original transport correlates command receipts, bounds pending calls, validates exact page origin and loopback endpoint, revokes leases, and closes channels on failure. Breakpoint capture is explicitly annotated as state-changing; it uses dedicated sessions, an unambiguous loaded script, finite wait times and best-effort cleanup. No raw debugging session or caller-supplied CDP command is exposed.
 
-The source analyzer visits a bounded syntax tree without executing JavaScript. Function or method declarations establish caller context, and call expressions yield syntactic edges. It does not infer aliasing, dynamic dispatch, control flow or call reachability. Artifact hashing is separate from AST interpretation.
+Offline engines accept bounded input and never execute JavaScript, instantiate Wasm or load executables. The TypeScript syntax tree provides structural rather than runtime-complete call and CFG relationships. Flat source-map VLQ decoding is self-contained and resolves generated-to-original locations without fetching code. The binary engine identifies headers and measures byte entropy; it does not infer intent or disassemble instructions.
 
-Script inventory uses Debugger events, does not set breakpoints, and disables its session afterward. The exact selected origin and document time origin are checked before and after an analysis. Resource discovery is restricted to the existing Resource Timing buffer rather than replaying or intercepting requests.
-
-All analysis is intended for authorized browser test environments.
+The explicit registry makes additional analyzers straightforward to implement while avoiding arbitrary dynamic plug-in loading. The offline viewer processes tool JSON via local DOM rendering, never transmits artifacts, and does not execute report content.

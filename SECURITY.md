@@ -1,11 +1,11 @@
 # Security
 
-Use only on applications and browser sessions you own or are explicitly authorized to inspect. Bind browser debugging to loopback and use an isolated disposable profile. Configure exactly one origin. CDP is privileged; this is not a multi-tenant authorization system.
+Only inspect applications and artifacts you own or are expressly authorized to analyze.
 
-- The MCP-facing tools use fixed inspection commands and reject unknown tool arguments. No browser input, arbitrary caller evaluation, credential storage reads, network replay or account automation.
-- Script discovery filters to the selected origin; full paths without query strings are returned. Because paths themselves may contain identifiers, inspect disposable test applications and review output before sharing.
-- Script content is parsed locally without execution. No raw script is returned, but identifiers and module specifiers may be proprietary. Do not analyze or share code without authorization.
-- Source input is bounded to 512 KiB; discovery and AST traversal are bounded. Ambiguous paths, mismatched CDP endpoints and changing documents fail closed where detectable.
-- Timing observations are passive, not network interception. Do not expose the remote debugging port to the network.
-
-Report vulnerabilities privately and avoid submitting secrets in issues.
+- Use an isolated, disposable Chromium profile and a loopback debugging endpoint with one explicitly configured origin. CDP is privileged, and origin checks are not a multi-tenant security boundary.
+- The debugger tool temporarily sets a breakpoint and may pause the target. It attempts to resume, remove breakpoints and disable the debugger when done; do not attach to production or other people's browser sessions. It never inspects scope values.
+- Offline JavaScript tools parse code without executing it; normalization may return supplied source, so treat it as potentially sensitive.
+- Wasm is validated and compiled for metadata but never instantiated. Native artifacts are not executed.
+- HTTP and JSON-RPC tools consume provided captures, not live traffic interception. Headers, payloads, and query parameters are excluded from summaries, but paths/identifiers may still be sensitive.
+- The dashboard is local-only and renders structured report fields as text. Review reports before sharing.
+- Report vulnerabilities privately; do not post credentials or private captures in issues.

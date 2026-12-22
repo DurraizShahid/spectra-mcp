@@ -1,9 +1,9 @@
 {
   "name": "spectra-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "Browser reverse engineering toolkit: CDP script inventory, AST analysis and passive runtime resource mapping",
+  "description": "AI-assisted reverse engineering: browser debugging, JavaScript analysis, source maps, protocol traces, Wasm and binary fingerprints",
   "license": "MIT",
   "engines": {
     "node": ">=22"
